@@ -1,0 +1,43 @@
+{
+    "name": "pakeplus",
+    "private": true,
+    "version": "0.4.2",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vue-tsc --noEmit && vite build",
+        "preview": "vite preview",
+        "tauri": "tauri",
+        "icon": "tauri icon",
+        "tauri dev": "tauri dev",
+        "tauri build": "tauri build",
+        "tauri debug": "tauri build --debug",
+        "tauri preview": "tauri preview"
+    },
+    "dependencies": {
+        "@codemirror/lang-json": "^6.0.1",
+        "@codemirror/theme-one-dark": "^6.1.2",
+        "@element-plus/icons-vue": "^2.3.1",
+        "@tauri-apps/api": "^1",
+        "codemirror": "^6.0.1",
+        "element-plus": "^2.8.2",
+        "pinia": "^2.2.2",
+        "sass": "^1.78.0",
+        "sass-loader": "^16.0.1",
+        "vue": "^3.3.4",
+        "vue-codemirror": "^6.1.1",
+        "vue-cropper": "^1.1.4",
+        "vue-i18n": "^10.0.0",
+        "vue-router": "4"
+    },
+    "devDependencies": {
+        "@tauri-apps/cli": "^1",
+        "@types/node": "^22.5.4",
+        "@vitejs/plugin-vue": "^5.0.5",
+        "png2icons": "^2.0.1",
+        "sharp": "^0.33.5",
+        "typescript": "^5.2.2",
+        "vite": "^5.3.1",
+        "vue-tsc": "^2.0.22"
+    }
+}
