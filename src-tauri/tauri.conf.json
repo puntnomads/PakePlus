@@ -1,0 +1,53 @@
+{
+    "$schema": "https://schema.tauri.app/config/2",
+    "productName": "PakePlus",
+    "version": "../package.json",
+    "identifier": "com.pakeplus.app",
+    "build": {
+        "beforeDevCommand": "pnpm dev",
+        "devUrl": "http://localhost:1420",
+        "beforeBuildCommand": "pnpm build",
+        "frontendDist": "../dist"
+    },
+    "app": {
+        "security": {
+            "assetProtocol": {
+                "enable": true,
+                "scope": {
+                    "allow": [
+                        "$APPDATA/assets/**",
+                        "$APPDATA/**",
+                        "$DOWNLOAD/**",
+                        "$HOME/**",
+                        "$LOCALAPPDATA/**",
+                        "$RESOURCE/../**",
+                        "$TEMP/**",
+                        "asset://localhost/**"
+                    ],
+                    "scope": [
+                        "$APPDATA/**",
+                        "$RESOURCE/../**",
+                        "**",
+                        "asset://localhost/**"
+                    ],
+                    "enable": true
+                }
+            },
+            "csp": "default-src 'self' asset: 'unsafe-inline' 'unsafe-eval' ipc: http://ipc.localhost; connect-src 'self' ipc://localhost https://api.github.com; img-src 'self' https://avatars.githubusercontent.com asset: http://asset.localhost blob: data: http://asset.localhost; font-src 'self' asset: http://localhost data:;",
+            "dangerousDisableAssetCspModification": true
+        },
+        "withGlobalTauri": true
+    },
+    "bundle": {
+        "active": true,
+        "targets": "all",
+        "resources": ["./data/*"],
+        "icon": [
+            "icons/32x32.png",
+            "icons/128x128.png",
+            "icons/128x128@2x.png",
+            "icons/icon.icns",
+            "icons/icon.ico"
+        ]
+    }
+}
