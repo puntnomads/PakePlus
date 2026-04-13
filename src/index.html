@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="shortcut icon" href="/favicon.ico" />
+        <title>载入中...</title>
+        <script>
+            // 获取当前页面的查询参数部分（不包括 ?）
+            const queryString = window.location.search
+            // 使用 URLSearchParams 解析
+            const params = new URLSearchParams(queryString)
+            // 转换为对象
+            const queryParams = {}
+            for (const [key, value] of params.entries()) {
+                queryParams[key] = value
+            }
+            // { name: "Tom", age: "18" } （例如 ?name=Tom&age=18）
+            console.log('queryParams', queryParams)
+            // 将 queryParams 转换为 JSON 字符串
+            const queryParamsJson = JSON.stringify(queryParams)
+            console.log('queryParamsJson', queryParamsJson)
+            // 将queryParamsJson 写入到root元素中显示
+            window.addEventListener('DOMContentLoaded', () => {
+                const root = document.getElementById('root')
+                root.innerHTML = queryParamsJson
+            })
+        </script>
+    </head>
+    <body>
+        <div id="root"></div>
+        <div>PUBLISHTIME</div>
+    </body>
+</html>
