@@ -216,10 +216,9 @@
                         class="formItem"
                     >
                         <el-select
-                            v-model="safeVal"
+                            v-model="store.currentProject.android.safeArea"
                             placeholder="Select"
                             style="width: 100px"
-                            disabled
                         >
                             <el-option
                                 v-for="item in safeOptions"
@@ -813,6 +812,7 @@ import {
     type FormRules,
 } from 'element-plus'
 import githubApi from '@/apis/github'
+import expressApi from '@/apis/express'
 import { usePPStore } from '@/store'
 import { readFile, writeTextFile, exists } from '@tauri-apps/plugin-fs'
 import { appDataDir, join } from '@tauri-apps/api/path'
@@ -1065,7 +1065,7 @@ const changeUrl = (value: string) => {
 }
 
 // 安全区域
-const safeVal = ref('all')
+const safeArea = ref('all')
 const safeOptions = [
     {
         value: 'all',
@@ -1086,6 +1086,10 @@ const safeOptions = [
     {
         value: 'right',
         label: t('ignoreRight'),
+    },
+    {
+        value: 'fullscreen',
+        label: t('FullScreen'),
     },
 ]
 // APP标头
@@ -1414,34 +1418,7 @@ const updateIcon = async (repo: string) => {
     const iconContent = store.currentProject.iconRound
         ? roundIcon.value.split('base64,')[1]
         : iconBase64.value.split('base64,')[1]
-    // get app-icon.png sha
-    const iconSha: any = await githubApi.getFileSha(
-        store.userInfo.login,
-        repo,
-        'app-icon.png',
-        { ref: store.currentProject.name }
-    )
-    // update icon file content
-    console.log('iconSha----', iconSha)
-    if (iconSha.status === 200 || iconSha.status === 404) {
-        const updateRes: any = await githubApi.updateIconFile(
-            store.userInfo.login,
-            repo,
-            {
-                message: 'update icon from pakeplus',
-                sha: iconSha?.data?.sha,
-                branch: store.currentProject.name,
-                content: iconContent,
-            }
-        )
-        if (updateRes.status === 200) {
-            console.log('updateRes', updateRes)
-            buildStatus[repo] = t('syncConfig') + 'icon success...'
-        } else {
-            console.error('updateRes error', updateRes)
-            buildStatus[repo] = t('syncConfig') + 'icon error...'
-        }
-    }
+    await expressApi.updateIconFileLocally(repo, iconContent);
 }
 
 const backHome = () => {
@@ -1630,89 +1607,20 @@ const creatBuild = async () => {
 // update build.yml file content
 const updateCustomJs = async (repo: string, jsPath: string) => {
     buildStatus[repo] = t('syncConfig') + 'custom...'
-    // get CargoToml file sha
-    const shaRes: any = await githubApi.getFileSha(
-        store.userInfo.login,
-        repo,
-        jsPath,
-        {
-            ref: store.currentProject.name,
-        }
-    )
-    console.log('get custom file sha', shaRes)
-    if (shaRes.status === 200 || shaRes.status === 404) {
-        // get CargoToml file content
-        const initJsScript = getInitializationScript()
-        const jsFileContent: any = base64Encode(initJsScript)
-        const updateRes: any = await githubApi.updateFileContent(
-            store.userInfo.login,
-            repo,
-            jsPath,
-            {
-                message: 'update custom js from pakeplus',
-                content: jsFileContent,
-                sha: shaRes?.data?.sha,
-                branch: store.currentProject.name,
-            }
-        )
-        if (updateRes.status === 200) {
-            console.log('updateCustomJs', updateRes)
-            buildStatus[repo] = t('syncConfig') + '...'
-        }
-    } else {
-        console.error('getFileSha error', shaRes)
-    }
+    const initJsScript = getInitializationScript()
+    const jsFileContent: any = base64Encode(initJsScript)
+    await expressApi.updateFileContentLocally(repo, jsPath, jsFileContent);
 }
 
 // update build.yml file content
 const updatePPconfig = async (repo: string) => {
     buildStatus[repo] = t('syncConfig') + 'ppconfig...'
-    // get CargoToml file sha
-    const shaRes: any = await githubApi.getFileSha(
-        store.userInfo.login,
-        repo,
-        'scripts/ppconfig.json',
-        {
-            ref: store.currentProject.name,
-        }
-    )
-    console.log('get ppconfig file sha', shaRes)
-    if (shaRes.status === 200 || shaRes.status === 404) {
-        console.log('updatePPconfig------', store.ppConfig)
-        // get CargoToml file content
-        const configContent: any = base64Encode(JSON.stringify(store.ppConfig))
-        // update config file
-        const updateRes: any = await githubApi.updateFileContent(
-            store.userInfo.login,
-            repo,
-            'scripts/ppconfig.json',
-            {
-                message: 'update ppconfig from pakeplus',
-                content: configContent,
-                sha: shaRes?.data?.sha,
-                branch: store.currentProject.name,
-            }
-        )
-        if (updateRes.status === 200) {
-            console.log('updatePPconfig', updateRes)
-            buildStatus[repo] = t('syncConfig') + '...'
-        } else {
-            console.error('updatePPconfig error', updateRes)
-        }
-    } else {
-        console.error('getFileSha error', shaRes)
-    }
+    const configContent: any = base64Encode(JSON.stringify(store.ppConfig))
+    await expressApi.updateFileContentLocally(repo, 'scripts/ppconfig.json', configContent);
 }
 
 // new publish version
 const publishPhone = async () => {
-    if (store.token === '') {
-        oneMessage.error(t('configToken'))
-        return
-    } else if (checkLastPublish()) {
-        oneMessage.error(t('limitProject'))
-        return
-    }
     centerDialogVisible.value = false
     buildLoading.value = true
     pubForm.platform.forEach(async (repo: string) => {
@@ -1768,53 +1676,14 @@ const publishPhone = async () => {
 
 // dispatch workflow action
 const dispatchAction = async (repo: string) => {
+    const apkPath = "app/build/outputs/apk/debug/app-debug.apk"
+    await expressApi.createAPK(repo, apkPath);
     buildStatus[repo] = t('preCompile') + 'workflow...'
-    // wait file sync
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-    const dispatchRes: any = await githubApi.dispatchWorkflow(
-        store.userInfo.login,
-        repo,
-        {
-            ref: store.currentProject.name,
-        }
-    )
-    if (dispatchRes.status !== 204) {
-        console.error('dispatch res error', dispatchRes)
-        const message = dispatchRes.data
-            ? dispatchRes.data.message
-            : dispatchRes.status
-        warning.value = t('dispatchError') + ':' + message
-        oneMessage.error(warning.value)
-        buildLoading.value = false
-        createIssue(
-            store.currentProject.name,
-            store.currentProject.showName,
-            store.currentProject.isHtml,
-            'PakePlus dispatch error ' + message,
-            'failure',
-            'build error',
-            'PakePlus'
-        )
-        throw new Error(t('dispatchError') + ': ' + message)
-    } else {
-        buildStatus[repo] = t('inProgress') + '...'
-        buildTimer[repo] = setInterval(() => {
-            buildTime[repo] += 1
-            const minute = Math.floor(buildTime[repo] / 60)
-            const second = buildTime[repo] % 60
-            buildTimeText[repo] = `${minute}${t('minute')}${second}${t(
-                'second'
-            )}`
-            const buildRate = Math.floor((buildTime[repo] / (60 * 10)) * 100)
-            buildRates[repo] = buildRate > 99 ? 99 : buildRate
-        }, 1000)
-        // check build status
-        setTimeout(async () => {
-            checkDispatchTimer[repo] = setInterval(async () => {
-                checkBuildStatus(repo)
-            }, 1000 * 5)
-        }, 1000 * 60 * 2)
-    }
+    buildTimer[repo] && clearInterval(buildTimer[repo])
+    checkDispatchTimer[repo] && clearInterval(checkDispatchTimer[repo])
+    store.setCurrentRelease()
+    buildStatus[repo] = t('buildSuccess')
+    buildRates[repo] = 100
 }
 
 // rerun fails jobs
